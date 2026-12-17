@@ -1,0 +1,212 @@
+package textures // import "kaijuengine.com/rendering/textures"
+
+Copyright (c) 2015-present Brent Farris. MIT License.
+
+CONSTANTS
+
+const (
+	FileFormatAstc = astcExtension
+	FileFormatPng  = pngExtension
+	FileFormatJpeg = jpegExtension
+	FileFormatRaw  = rawFileFormat
+	FileFormatKTX  = ".ktx"
+)
+const (
+	BytesInPixel             = 4
+	CubeMapSides             = 6
+	GenerateUniqueTextureKey = ""
+)
+const BakedData = "baked-data:"
+const BakedKTX = "baked-ktx:"
+const BakedPNG = "baked-png:"
+    Baked images use unassociated channels. Alpha may be an unrelated data
+    channel, so a conversion through image.RGBA would lose RGB at zero alpha.
+    Distinct cache keys allow the same asset to be used by legacy UI.
+
+
+FUNCTIONS
+
+func BakedChannels(format string) int
+    BakedChannels returns the number of stored channels, or zero for an unknown
+    format.
+
+func BakedHeader(r io.Reader) (width, height int, format string, err error)
+    BakedHeader reads dimensions and storage format without decoding texels.
+    The source may be a streaming base64 decoder or an open project file.
+
+func BakedInfo(raw []byte) (width, height int, format string, err error)
+func BakedPixel(format string, data []byte) [4]float32
+    BakedPixel decodes a GPU readback texel. Missing channels match Vulkan
+    sampling defaults, including an opaque alpha for R and RG.
+
+func BakedPixelBytes(format string) int
+func BakedThumbnail(raw []byte) (*image.NRGBA, error)
+    BakedThumbnail clamps HDR channels only for display. A single scalar channel
+    is shown as grayscale, preserving the original image size.
+
+func DecodeBaked(raw []byte) (rgba []float32, width, height int, err error)
+func EmbedBaked(raw []byte) string
+func EmbeddedBaked(key string) ([]byte, error)
+func EmbeddedPNG(key string) ([]byte, error)
+func EncodeBaked(format string, width, height int, rgba []float32) ([]byte, error)
+    EncodeBaked preserves independent linear channels. R and RG encode just the
+    leading channels. Keep the RGBA8 path compatible with PNG materials.
+
+func InferFileFormat(nameOrKey string, imgBuff []byte) string
+func IsEmbeddedBaked(key string) bool
+func IsKTX(raw []byte) bool
+
+TYPES
+
+type ColorFormat int
+
+const (
+	TextureColorFormatRgbaUnorm ColorFormat = iota
+	TextureColorFormatRgbUnorm
+	TextureColorFormatRgbaSrgb
+	TextureColorFormatRgbSrgb
+	TextureColorFormatLuminance
+	TextureColorFormatRUnorm
+	TextureColorFormatRgUnorm
+	TextureColorFormatRFloat
+	TextureColorFormatRgFloat
+	TextureColorFormatRgbaFloat
+)
+type Dimensions = int
+
+const (
+	TextureDimensions2 Dimensions = iota
+	TextureDimensions1
+	TextureDimensions3
+	TextureDimensionsCube
+)
+type Filter = int
+
+const (
+	TextureFilterLinear Filter = iota
+	TextureFilterNearest
+	TextureFilterMax
+)
+type ImageAstc struct{}
+
+func (r ImageAstc) CanRead(path string) bool
+
+func (r ImageAstc) FileFormat() string
+
+func (r ImageAstc) IsMyType(pathOrKey string, mem []byte) bool
+
+func (r ImageAstc) Read(mem []byte) TextureData
+
+type ImageJpeg struct{}
+
+func (r ImageJpeg) CanRead(path string) bool
+
+func (r ImageJpeg) FileFormat() string
+
+func (r ImageJpeg) IsMyType(pathOrKey string, mem []byte) bool
+
+func (r ImageJpeg) Read(mem []byte) TextureData
+
+type ImagePng struct{}
+
+func (r ImagePng) CanRead(path string) bool
+
+func (r ImagePng) FileFormat() string
+
+func (r ImagePng) IsMyType(pathOrKey string, mem []byte) bool
+
+func (r ImagePng) Read(mem []byte) TextureData
+
+type ImageRaw struct{}
+
+func (r ImageRaw) CanRead(path string) bool
+
+func (r ImageRaw) FileFormat() string
+
+func (r ImageRaw) IsMyType(pathOrKey string, mem []byte) bool
+
+func (r ImageRaw) Read(mem []byte) TextureData
+
+type ImageReader interface {
+	CanRead(path string) bool
+	Read(mem []byte) TextureData
+	FileFormat() string
+	IsMyType(pathOrKey string, mem []byte) bool
+}
+
+type InputType int
+
+const (
+	TextureInputTypeCompressedRgbaAstc4x4 InputType = iota
+	TextureInputTypeCompressedRgbaAstc5x4
+	TextureInputTypeCompressedRgbaAstc5x5
+	TextureInputTypeCompressedRgbaAstc6x5
+	TextureInputTypeCompressedRgbaAstc6x6
+	TextureInputTypeCompressedRgbaAstc8x5
+	TextureInputTypeCompressedRgbaAstc8x6
+	TextureInputTypeCompressedRgbaAstc8x8
+	TextureInputTypeCompressedRgbaAstc10x5
+	TextureInputTypeCompressedRgbaAstc10x6
+	TextureInputTypeCompressedRgbaAstc10x8
+	TextureInputTypeCompressedRgbaAstc10x10
+	TextureInputTypeCompressedRgbaAstc12x10
+	TextureInputTypeCompressedRgbaAstc12x12
+	TextureInputTypeRgba8
+	TextureInputTypeRgb8
+	TextureInputTypeLuminance
+	TextureInputTypeR8
+	TextureInputTypeRg8
+	TextureInputTypeR16F
+	TextureInputTypeRg16F
+	TextureInputTypeRgba16F
+	TextureInputTypeRgba32F
+)
+type Kind uint8
+
+const (
+	Texture1D Kind = iota
+	Texture1DArray
+	Texture2D
+	Texture2DArray
+	Texture3D
+	TextureCube
+	TextureCubeArray
+)
+type MemType = int
+
+const (
+	TextureMemTypeUnsignedByte MemType = iota
+	TextureMemTypeHalfFloat
+	TextureMemTypeFloat
+)
+type TextureData struct {
+	Mem            []byte
+	InternalFormat InputType
+	Format         ColorFormat
+	Type           MemType
+	Width          int
+	Height         int
+	InputType      TextureFileFormat
+	Dimensions     Dimensions
+}
+
+func ReadBaked(raw []byte) (TextureData, error)
+
+func ReadDataPNG(raw []byte) (TextureData, error)
+
+func ReadImage(mem []byte, pathOrFileFormat string) (TextureData, error)
+
+func (t *TextureData) IsValid() bool
+
+type TextureFileFormat = string
+
+type Usage uint32
+
+const (
+	TextureSampled Usage = (1 << iota)
+	TextureStorage
+	TextureColorTarget
+	TextureDepthStencilTarget
+	TextureCopySource
+	TextureCopyDestination
+)
